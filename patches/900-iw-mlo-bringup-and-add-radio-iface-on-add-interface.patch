@@ -1,0 +1,119 @@
+From bb62bc5a02bb8e60b9b87ff12b8aa98db1f608be Mon Sep 17 00:00:00 2001
+From: Shwetha G K <quic_kshwetha@quicinc.com>
+Date: Mon, 27 Nov 2023 10:16:25 +0530
+Subject: [PATCH] iw: Changes to bringup MLO
+
+Add changes needed to bringup MLO. Additionally add radio
+iface name as argument during interface creation
+
+Signed-off-by: Shwetha G K <quic_kshwetha@quicinc.com>
+---
+ interface.c | 59 +++++++++++++++++++++++++++++++++++++++++++++++++++--
+ nl80211.h   |  7 +++++++
+ 2 files changed, 64 insertions(+), 2 deletions(-)
+
+--- a/interface.c
++++ b/interface.c
+@@ -236,7 +236,11 @@ static int handle_interface_add(struct n
+ 	enum nl80211_iftype type;
+ 	int tpset;
+ 	unsigned char mac_addr[ETH_ALEN];
+-	int found_mac = 0;
++	unsigned char mld_mac_addr[ETH_ALEN];
++	int found_mac = 0, found_mld_mac = 0, found_mld_iface = 0, found_radio_iface = 0;
++	char mac_temp[20];
++	char *mldiface_name = NULL;
++	char *radioiface_name = NULL;
+ 
+ 	if (argc < 1)
+ 		return 1;
+@@ -287,6 +291,38 @@ try_another:
+ 				fprintf(stderr, "flags error\n");
+ 				return 2;
+ 			}
++		} else if (strcmp(argv[0], "mld_addr") == 0) {
++			argc--;
++			argv++;
++			if (mac_addr_a2n(mld_mac_addr, argv[0])) {
++				fprintf(stderr, "Invalid MAC address\n");
++				return 2;
++			}
++			argc--;
++			argv++;
++			found_mld_mac = 1;
++			mac_addr_n2a(mac_temp, mld_mac_addr);
++			goto try_another;
++		} else if (strcmp(argv[0], "mld_iface") == 0) {
++			argc--;
++			argv++;
++
++			mldiface_name = argv[0];
++
++			argc--;
++			argv++;
++			found_mld_iface = 1;
++			goto try_another;
++		} else if (strcmp(argv[0], "radio_iface") == 0) {
++			argc--;
++			argv++;
++
++			radioiface_name = argv[0];
++
++			argc--;
++			argv++;
++			found_radio_iface = 1;
++			goto try_another;
+ 		} else {
+ 			return 1;
+ 		}
+@@ -302,11 +338,25 @@ try_another:
+ 	if (found_mac)
+ 		NLA_PUT(msg, NL80211_ATTR_MAC, ETH_ALEN, mac_addr);
+ 
++	if (found_mld_iface && found_mld_mac) {
++		fprintf(stderr, "Both MLD mac & iface name should not be given\n");
++		return -EINVAL;
++	}
++
++	if (found_mld_mac)
++		NLA_PUT(msg, NL80211_ATTR_MLD_ADDR, ETH_ALEN, mld_mac_addr);
++
++	if (found_mld_iface)
++		NLA_PUT_STRING(msg, NL80211_ATTR_MLD_IFACE_NAME, mldiface_name);
++
++	if (found_radio_iface)
++		NLA_PUT_STRING(msg, NL80211_ATTR_RADIO_IFACE, radioiface_name);
++
+ 	return 0;
+  nla_put_failure:
+ 	return -ENOBUFS;
+ }
+-COMMAND(interface, add, "<name> type <type> [mesh_id <meshid>] [4addr on|off] [flags <flag>*] [addr <mac-addr>]",
++COMMAND(interface, add, "<name> type <type> [mesh_id <meshid>] [4addr on|off] [flags <flag>*] [addr <mac-addr>] [radio_iface] <iface-name>",
+ 	NL80211_CMD_NEW_INTERFACE, 0, CIB_PHY, handle_interface_add,
+ 	"Add a new virtual interface with the given configuration.\n"
+ 	IFACE_TYPES "\n\n"
+@@ -431,6 +481,11 @@ static int print_iface_handler(struct nl
+ 		mac_addr_n2a(mac_addr, nla_data(tb_msg[NL80211_ATTR_MAC]));
+ 		printf("%s\taddr %s\n", indent, mac_addr);
+ 	}
++	if (tb_msg[NL80211_ATTR_MLD_ADDR]) {
++		char mld_mac_addr[20];
++		mac_addr_n2a(mld_mac_addr, nla_data(tb_msg[NL80211_ATTR_MLD_ADDR]));
++		printf("%s\tmld_addr %s\n", indent, mld_mac_addr);
++	}
+ 	if (tb_msg[NL80211_ATTR_SSID]) {
+ 		printf("%s\tssid ", indent);
+ 		print_ssid_escaped(nla_len(tb_msg[NL80211_ATTR_SSID]),
+--- a/nl80211.h
++++ b/nl80211.h
+@@ -3366,6 +3366,9 @@ enum nl80211_attrs {
+ 
+ 	NL80211_ATTR_ADD_MULTI_CHAN,
+ 	NL80211_ATTR_DEL_MULTI_CHAN,
++	NL80211_ATTR_RADIO_IFACE = 350,
++	NL80211_ATTR_MLD_IFACE_NAME = 351,
++
+ 	/* add attributes here, update the policy in nl80211.c */
+ 
+ 	__NL80211_ATTR_AFTER_LAST,
