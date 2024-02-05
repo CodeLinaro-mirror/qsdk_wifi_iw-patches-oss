@@ -1,6 +1,6 @@
-From 46bc42538fa8de8b59f1631a871455b7327f3b18 Mon Sep 17 00:00:00 2001
+From 435377681f5646ca48ec8a8d5160ac16aaef0fe3 Mon Sep 17 00:00:00 2001
 From: Shwetha G K <quic_kshwetha@quicinc.com>
-Date: Fri, 5 Jan 2024 19:54:09 +0530
+Date: Mon, 5 Feb 2024 15:01:36 +0530
 Subject: [PATCH] iw: Add iw support to add/remove link interfaces
 
 Changes to support addition & removal of link interfaces
@@ -11,10 +11,10 @@ Signed-off-by: Shwetha G K <quic_kshwetha@quicinc.com>
  1 file changed, 110 insertions(+)
 
 diff --git a/interface.c b/interface.c
-index b5694c8..61c4e8e 100644
+index 6f1e6d6..3b8d30f 100644
 --- a/interface.c
 +++ b/interface.c
-@@ -366,6 +366,71 @@ COMMAND(interface, add, "<name> type <type> [mesh_id <meshid>] [4addr on|off] [f
+@@ -347,6 +347,71 @@ COMMAND(interface, add, "<name> type <type> [mesh_id <meshid>] [4addr on|off] [f
  COMMAND(interface, add, "<name> type <type> [mesh_id <meshid>] [4addr on|off] [flags <flag>*] [addr <mac-addr>]",
  	NL80211_CMD_NEW_INTERFACE, 0, CIB_NETDEV, handle_interface_add, NULL);
  
@@ -80,13 +80,13 @@ index b5694c8..61c4e8e 100644
 +	return 0;
 +}
 +
-+COMMAND(interface, addlink, "linkid <id> [addr <mac-addr>] ",
++COMMAND(interface, addlink, "link_id <id> [addr <mac-addr>] ",
 +	NL80211_CMD_ADD_LINK, 0, CIB_NETDEV, handle_interface_addlink, NULL);
 +
  static int handle_interface_del(struct nl80211_state *state,
  				struct nl_msg *msg,
  				int argc, char **argv,
-@@ -377,6 +442,51 @@ TOPLEVEL(del, NULL, NL80211_CMD_DEL_INTERFACE, 0, CIB_NETDEV, handle_interface_d
+@@ -358,6 +423,51 @@ TOPLEVEL(del, NULL, NL80211_CMD_DEL_INTERFACE, 0, CIB_NETDEV, handle_interface_d
  	 "Remove this virtual interface");
  HIDDEN(interface, del, NULL, NL80211_CMD_DEL_INTERFACE, 0, CIB_NETDEV, handle_interface_del);
  
@@ -132,7 +132,7 @@ index b5694c8..61c4e8e 100644
 +
 +	return 0;
 +}
-+COMMAND(interface, dellink, "linkid <id>", NL80211_CMD_REMOVE_LINK, 0,
++COMMAND(interface, dellink, "link_id <id>", NL80211_CMD_REMOVE_LINK, 0,
 +	CIB_NETDEV, handle_interface_dellink, NULL);
 +
  static char *channel_type_name(enum nl80211_channel_type channel_type)
