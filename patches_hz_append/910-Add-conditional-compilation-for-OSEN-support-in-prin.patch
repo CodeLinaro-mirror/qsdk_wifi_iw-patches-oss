@@ -1,0 +1,44 @@
+From 48f7e6f32ac7155fa71f59babb7710d4373943e5 Mon Sep 17 00:00:00 2001
+From: Sreeramya Soratkal <quic_ssramya@quicinc.com>
+Date: Wed, 9 Oct 2024 13:06:51 +0530
+Subject: [PATCH] Add conditional compilation for OSEN support in print_wifi
+ functions
+
+This change adds conditional compilation blocks for OSEN support in the print_wifi functions.
+The OSEN-related functions and entries in the wfa_printers array will only be included if IW_FULL is defined.
+
+Signed-off-by: Sreeramya Soratkal <quic_ssramya@quicinc.com>
+Change-Id: Ib6687c7d8b7612138c9742278e02b258469b013b
+
+diff --git a/scan.c b/scan.c
+index 749a975..0eb5140 100644
+--- a/scan.c
++++ b/scan.c
+@@ -1902,12 +1902,14 @@ static void print_wifi_wpa(const uint8_t type, uint8_t len, const uint8_t *data,
+ 	print_rsn_ie("TKIP", "IEEE 802.1X", len, data);
+ }
+ 
++#ifdef IW_FULL
+ static void print_wifi_osen(const uint8_t type, uint8_t len,
+ 			    const uint8_t *data,
+ 			    const struct print_ies_data *ie_buffer)
+ {
+ 	print_osen_ie("OSEN", "OSEN", len, data);
+ }
++#endif
+ 
+ static bool print_wifi_wmm_param(const uint8_t *data, uint8_t len)
+ {
+@@ -2361,7 +2363,9 @@ static void print_wifi_owe_tarns(const uint8_t type, uint8_t len,
+ static const struct ie_print wfa_printers[] = {
+ 	[9] = { "P2P", print_p2p, 2, 255, BIT(PRINT_SCAN), },
+ 	[16] = { "HotSpot 2.0 Indication", print_hs20_ind, 1, 255, BIT(PRINT_SCAN), },
++#ifdef IW_FULL
+ 	[18] = { "HotSpot 2.0 OSEN", print_wifi_osen, 1, 255, BIT(PRINT_SCAN), },
++#endif
+ 	[28] = { "OWE Transition Mode", print_wifi_owe_tarns, 7, 255, BIT(PRINT_SCAN), },
+ };
+ 
+-- 
+2.34.1
+

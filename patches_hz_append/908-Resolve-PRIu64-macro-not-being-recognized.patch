@@ -1,0 +1,23 @@
+From 2bfb4579165451b50d062b0e23a11f6675c6935f Mon Sep 17 00:00:00 2001
+From: Sreeramya Soratkal <quic_ssramya@quicinc.com>
+Date: Wed, 9 Oct 2024 11:54:56 +0530
+Subject: [PATCH] 908: Resolve PRIu64 macro not being recognized
+
+Signed-off-by: Sreeramya Soratkal <quic_ssramya@quicinc.com>
+Change-Id: I3bcf97ca16a272de5b92ee156a5e7edba2390778
+
+diff --git a/sawf_stats.c b/sawf_stats.c
+index 13323e6..334df67 100644
+--- a/sawf_stats.c
++++ b/sawf_stats.c
+@@ -29,6 +29,7 @@
+ #include "nl80211.h"
+ #include "iw.h"
+ #include "sawf_stats.h"
++#include <inttypes.h>
+ 
+ #define OUI_QCA 0x001374
+ #define STREAMING_STATS_MIN_ARGUMENTS		1
+-- 
+2.34.1
+

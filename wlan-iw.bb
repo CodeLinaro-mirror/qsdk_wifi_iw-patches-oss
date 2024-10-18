@@ -24,7 +24,9 @@ EXTRA_OEMAKE = ""
 LC_ALL = "C"
 
 do_patch() {
+	ls ${THISDIR}/patches_hz_prepend | xargs -I % sh -c 'echo "applying patch "%;patch -d${S} -f -p1 < ${THISDIR}/patches_hz_prepend/%'
 	ls ${THISDIR}/patches | xargs -I % sh -c 'echo "applying patch "%;patch -d${S} -f -p1 < ${THISDIR}/patches/%'
+	ls ${THISDIR}/patches_hz_append | xargs -I % sh -c 'echo "applying patch "%;patch -d${S} -f -p1 < ${THISDIR}/patches_hz_append/%'
 }
 
 do_compile() {
