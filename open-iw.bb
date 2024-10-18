@@ -8,7 +8,7 @@ PKG_NAME = "iw"
 PKG_VERSION = "5.19"
 
 
-FILESEXTRAPATHS_append := "${THISDIR}/package/network/utils/iw/patches:"
+FILESEXTRAPATHS:append := "${THISDIR}/package/network/utils/iw/patches:"
 SRC_URI = "https://www.kernel.org/pub/software/network/iw/${PKG_NAME}-${PKG_VERSION}.tar.xz"
 
 SRC_URI[md5sum] = "fd17ca2dd5f160a5d9e5fd3f8a69f416"
