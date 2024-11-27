@@ -1,0 +1,59 @@
+From 3c77b2ce12bb5897b57844e60f97b6a979d4eb18 Mon Sep 17 00:00:00 2001
+From: Nidhi Jain <quic_nidhjain@quicinc.com>
+Date: Wed, 27 Nov 2024 11:59:30 +0530
+Subject: [PATCH] iw: Add channel attribute support for nl80211 message
+
+Add channel attribute support for nl80211 message.
+
+Signed-off-by: Nidhi Jain <quic_nidhjain@quicinc.com>
+---
+ info.c    | 10 +++++++---
+ nl80211.h |  1 +
+ 2 files changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/info.c b/info.c
+index e88e51b..1b07ca9 100644
+--- a/info.c
++++ b/info.c
+@@ -407,19 +407,23 @@ static int print_phy_handler(struct nl_msg *msg, void *arg)
+ 					band_had_freq = true;
+ 				}
+ 				nla_for_each_nested(nl_freq, tb_band[NL80211_BAND_ATTR_FREQS], rem_freq) {
+-					uint32_t freq;
++					uint32_t freq,channel;
+ 
+ 					nla_parse(tb_freq, NL80211_FREQUENCY_ATTR_MAX, nla_data(nl_freq),
+ 						  nla_len(nl_freq), freq_policy);
+ 					if (!tb_freq[NL80211_FREQUENCY_ATTR_FREQ])
+ 						continue;
+ 					freq = nla_get_u32(tb_freq[NL80211_FREQUENCY_ATTR_FREQ]);
++					if (tb_freq[NL80211_FREQUENCY_ATTR_CHANNEL])
++						channel = nla_get_u16(tb_freq[NL80211_FREQUENCY_ATTR_CHANNEL]);
++					else
++						channel = ieee80211_frequency_to_channel(freq);
+ 					if (tb_freq[NL80211_FREQUENCY_ATTR_OFFSET]) {
+ 						uint32_t offset = nla_get_u32(
+ 							tb_freq[NL80211_FREQUENCY_ATTR_OFFSET]);
+-						printf("\t\t\t* %d.%d MHz", freq, offset);
++						printf("\t\t\t* %d.%d MHz [%d]", freq, offset, channel);
+ 					} else {
+-						printf("\t\t\t* %d MHz", freq);
++						printf("\t\t\t* %d MHz [%d]", freq, channel);
+ 					}
+ 
+ 					if (ieee80211_frequency_to_channel(freq))
+diff --git a/nl80211.h b/nl80211.h
+index 62c7a98..cdd5fe6 100644
+--- a/nl80211.h
++++ b/nl80211.h
+@@ -4370,6 +4370,7 @@ enum nl80211_frequency_attr {
+ 	NL80211_FREQUENCY_ATTR_NO_20MHZ,
+ 	NL80211_FREQUENCY_ATTR_NO_10MHZ,
+ 	NL80211_FREQUENCY_ATTR_WMM,
++	NL80211_FREQUENCY_ATTR_CHANNEL,
+ 	NL80211_FREQUENCY_ATTR_NO_HE,
+ 	NL80211_FREQUENCY_ATTR_OFFSET,
+ 	NL80211_FREQUENCY_ATTR_1MHZ,
+-- 
+2.34.1
+
