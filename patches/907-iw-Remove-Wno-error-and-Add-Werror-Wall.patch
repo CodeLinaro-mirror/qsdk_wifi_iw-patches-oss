@@ -1,0 +1,252 @@
+From 7c4b73633cdbdeb3cf9402691faa3743dfd55b9a Mon Sep 17 00:00:00 2001
+From: Sri Vidya Gunturi <quic_sgunturi@quicinc.com>
+Date: Tue, 18 Feb 2025 15:02:32 +0530
+Subject: [PATCH] iw: Remove Wno-error and Add Werror Wall
+
+Remove Wno-error and Add Werror Wall in makefile
+
+Change-Id: Ie13b91e64030e0806497695bc9f72e90fe0cac94
+CRs-Fixed: 4042264
+Signed-off-by: Guru Pratap Sharma <quic_guruprat@quicinc.com>
+---
+ .built      |  0
+ event.c     |  3 ++-
+ interface.c |  6 +++---
+ scan.c      | 15 ++++++++-------
+ station.c   |  6 ++++--
+ util.c      |  1 -
+ 6 files changed, 17 insertions(+), 14 deletions(-)
+ delete mode 100644 .built
+
+diff --git a/.built b/.built
+deleted file mode 100644
+index e69de29..0000000
+diff --git a/event.c b/event.c
+index bde65e8..7c274c9 100644
+--- a/event.c
++++ b/event.c
+@@ -103,7 +103,7 @@ static void print_frame(struct print_event_args *args, struct nlattr *attr)
+ 		printf(" %.02x", frame[i]);
+ 	printf("]");
+ }
+-#endif
++
+ static void parse_cqm_event(struct nlattr **attrs)
+ {
+ 	static struct nla_policy cqm_policy[NL80211_ATTR_CQM_MAX + 1] = {
+@@ -913,6 +913,7 @@ static void parse_assoc_comeback(struct nlattr **attrs, int command)
+ 	printf("assoc comeback bssid %s timeout %d\n",
+ 	       macbuf, timeout);
+ }
++#endif
+ 
+ static int print_event(struct nl_msg *msg, void *arg)
+ {
+diff --git a/interface.c b/interface.c
+index ded50c6..83ea649 100644
+--- a/interface.c
++++ b/interface.c
+@@ -792,7 +792,7 @@ COMMAND(set, noack_map, "<[peer <addr>] [map]>",
+ 	NL80211_CMD_SET_NOACK_MAP, 0, CIB_NETDEV, handle_interface_noack_map,
+ 	"Set the NoAck map for the TIDs. (0x0009 = BE, 0x0006 = BK, 0x0030 = VI, 0x00C0 = VO)");
+ 
+-
++#ifdef IW_FULL
+ static int handle_interface_wds_peer(struct nl80211_state *state,
+ 				     struct nl_msg *msg,
+ 				     int argc, char **argv,
+@@ -820,7 +820,7 @@ static int handle_interface_wds_peer(struct nl80211_state *state,
+  nla_put_failure:
+ 	return -ENOBUFS;
+ }
+-#ifdef IW_FULL
++
+ COMMAND(set, peer, "<MAC address>",
+ 	NL80211_CMD_SET_WDS_PEER, 0, CIB_NETDEV, handle_interface_wds_peer,
+ 	"Set interface WDS peer.");
+@@ -853,6 +853,7 @@ COMMAND(set, mcast_rate, "<rate in Mbps>",
+ 	"Set the multicast bitrate.");
+ 
+ 
++#ifdef IW_FULL
+ static int handle_chanfreq(struct nl80211_state *state, struct nl_msg *msg,
+ 			   bool chan, int argc, char **argv,
+ 			   enum id_input id)
+@@ -914,7 +915,6 @@ static int handle_chan(struct nl80211_state *state, struct nl_msg *msg,
+ 	return handle_chanfreq(state, msg, true, argc, argv, id);
+ }
+ 
+-#ifdef IW_FULL
+ SECTION(switch);
+ COMMAND(switch, freq,
+ 	"<freq> [NOHT|HT20|HT40+|HT40-|5MHz|10MHz|80MHz|320MHz] [ru-puncturing-bitmap <bitmap>] [beacons <count>] [block-tx]\n"
+diff --git a/scan.c b/scan.c
+index e60ce46..eda7d73 100644
+--- a/scan.c
++++ b/scan.c
+@@ -617,7 +617,6 @@ static void print_supprates(const uint8_t type, uint8_t len,
+ 	}
+ 	printf("\n");
+ }
+-#endif
+ 
+ static void print_rm_enabled_capabilities(const uint8_t type, uint8_t len,
+ 			    const uint8_t *data,
+@@ -783,6 +782,7 @@ static void print_ap_channel_report(const uint8_t type, uint8_t len, const uint8
+ 	}
+ 	printf("\n");
+ }
++#endif
+ 
+ static void print_cipher(const uint8_t *data)
+ {
+@@ -1142,7 +1142,6 @@ static const char* ntype_11u(uint8_t t)
+ 	default: return "Reserved";
+ 	}
+ }
+-#endif
+ 
+ static const char* vgroup_11u(uint8_t t)
+ {
+@@ -1311,6 +1310,7 @@ static void print_tx_power_envelope(const uint8_t type, uint8_t len,
+ 			printf("\t\t * %s: %i dBm\n", power_names[i], power_val);
+ 	}
+ }
++#endif
+ 
+ static const char *ht_secondary_offset[4] = {
+ 	"no secondary",
+@@ -1518,8 +1518,6 @@ static void print_capabilities(const uint8_t type, uint8_t len,
+ 
+ 	printf("\n");
+ }
+-#endif
+-
+ 
+ static void print_tim(const uint8_t type, uint8_t len, const uint8_t *data,
+ 		      const struct print_ies_data *ie_buffer)
+@@ -1537,6 +1535,7 @@ static void print_ibssatim(const uint8_t type, uint8_t len, const uint8_t *data,
+ {
+ 	printf(" %d TUs\n", (data[1] << 8) + data[0]);
+ }
++#endif
+ 
+ static void print_vht_capa(const uint8_t type, uint8_t len, const uint8_t *data,
+ 			   const struct print_ies_data *ie_buffer)
+@@ -1599,7 +1598,6 @@ static void print_supp_op_classes(const uint8_t type, uint8_t len,
+ 				break;
+ 		}
+ }
+-#endif
+ 
+ static void print_measurement_pilot_tx(const uint8_t type, uint8_t len,
+ 				       const uint8_t *data,
+@@ -1664,6 +1662,7 @@ static void print_obss_scan_params(const uint8_t type, uint8_t len,
+ 	printf("\t\t * OBSS Scan Activity Threshold: %d.%02d %%\n",
+ 		((data[13] << 8) | data[12]) / 100, ((data[13] << 8) | data[12]) % 100);
+ }
++#endif
+ 
+ static void print_secchan_offs(const uint8_t type, uint8_t len,
+ 			       const uint8_t *data,
+@@ -1691,6 +1690,7 @@ static void print_bss_load(const uint8_t type, uint8_t len, const uint8_t *data,
+ 	printf("\t\t * qbssload_ie_valid: %d\n", qbssload_ie_valid);
+ }
+ 
++#ifdef IW_FULL
+ static void print_mesh_conf(const uint8_t type, uint8_t len,
+ 			    const uint8_t *data,
+ 			    const struct print_ies_data *ie_buffer)
+@@ -1723,6 +1723,7 @@ static void print_mesh_conf(const uint8_t type, uint8_t len,
+ 	if (data[6] & 0x40)
+ 		printf("\t\t\t Mesh Power Save Level\n");
+ }
++#endif
+ 
+ static void print_s1g_capa(const uint8_t type, uint8_t len,
+ 			    const uint8_t *data,
+@@ -1899,6 +1900,7 @@ static const struct ie_print ieprinters[] = {
+ 	[232] = { "S1G operation", print_s1g_oper, 6, 6, BIT(PRINT_SCAN), },
+ };
+ 
++#ifdef IW_FULL
+ static void print_wifi_wpa(const uint8_t type, uint8_t len, const uint8_t *data,
+ 			   const struct print_ies_data *ie_buffer)
+ {
+@@ -2230,7 +2232,6 @@ static void print_wifi_wps(const uint8_t type, uint8_t len, const uint8_t *data,
+ 	}
+ }
+ 
+-#ifdef IW_FULL
+ static const struct ie_print wifiprinters[] = {
+ 	[1] = { "WPA", print_wifi_wpa, 2, 255, BIT(PRINT_SCAN), },
+ 	[2] = { "WMM", print_wifi_wmm, 1, 255, BIT(PRINT_SCAN), },
+@@ -2923,6 +2924,7 @@ COMMAND(scan, abort, "",
+ 	NL80211_CMD_ABORT_SCAN, 0, CIB_NETDEV, handle_scan_abort,
+ 	"Abort ongoing scan");
+ 
++#ifdef IW_FULL
+ static int handle_start_sched_scan(struct nl80211_state *state,
+ 				   struct nl_msg *msg,
+ 				   int argc, char **argv, enum id_input id)
+@@ -2940,7 +2942,6 @@ static int handle_stop_sched_scan(struct nl80211_state *state,
+ 	return 0;
+ }
+ 
+-#ifdef IW_FULL
+ COMMAND(scan, sched_start,
+ 	SCHED_SCAN_OPTIONS,
+ 	NL80211_CMD_START_SCHED_SCAN, 0, CIB_NETDEV, handle_start_sched_scan,
+diff --git a/station.c b/station.c
+index 4fd77bf..1fdf671 100644
+--- a/station.c
++++ b/station.c
+@@ -821,6 +821,7 @@ static const struct cmd *select_station_cmd(int argc, char **argv)
+ 	return NULL;
+ }
+ 
++#ifdef IW_FULL
+ static int handle_station_set_plink(struct nl80211_state *state,
+ 			      struct nl_msg *msg,
+ 			      int argc, char **argv,
+@@ -865,7 +866,7 @@ static int handle_station_set_plink(struct nl80211_state *state,
+  nla_put_failure:
+ 	return -ENOBUFS;
+ }
+-#ifdef IW_FULL
++
+ COMMAND_ALIAS(station, set, "<MAC address> plink_action <open|block>",
+ 	NL80211_CMD_SET_STATION, 0, CIB_NETDEV, handle_station_set_plink,
+ 	"Set mesh peer link action for this station (peer).",
+@@ -919,6 +920,7 @@ COMMAND_ALIAS(station, set, "<MAC address> vlan <ifindex>",
+ 	"Set an AP VLAN for this station.",
+ 	select_station_cmd, station_set_vlan);
+ 
++#ifdef IW_FULL
+ static int handle_station_set_mesh_power_mode(struct nl80211_state *state,
+ 					      struct nl_msg *msg,
+ 					      int argc, char **argv,
+@@ -965,7 +967,7 @@ static int handle_station_set_mesh_power_mode(struct nl80211_state *state,
+ nla_put_failure:
+ 	return -ENOBUFS;
+ }
+-#ifdef IW_FULL
++
+ COMMAND_ALIAS(station, set, "<MAC address> mesh_power_mode "
+ 	"<active|light|deep>", NL80211_CMD_SET_STATION, 0, CIB_NETDEV,
+ 	handle_station_set_mesh_power_mode,
+diff --git a/util.c b/util.c
+index ea1e871..583395b 100644
+--- a/util.c
++++ b/util.c
+@@ -1776,7 +1776,6 @@ int get_cf1(const struct chanmode *chanmode, unsigned long freq)
+ 	unsigned int bw160[] = { 5180, 5500, 5955, 6115, 6275, 6435,
+ 				  6595, 6755, 6915 };
+ 	/* based on 11be D2 E.1 Country information and operating classes */
+-	unsigned int bw320[] = {5955, 6115, 6275, 6435, 6595, 6755};
+ 	unsigned int eht320_1[] = { 5955, 6275, 6595 };
+ 	unsigned int eht320_2[] = { 6115, 6435, 6755 };
+ 	unsigned int eht320_1diff, eht320_2diff;
+-- 
+2.34.1
+

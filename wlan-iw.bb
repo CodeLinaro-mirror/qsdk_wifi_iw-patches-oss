@@ -17,7 +17,7 @@ inherit pkgconfig
 
 DEPENDS += "libnl"
 
-TARGET_CFLAGS = " -fpie -Wall -Werror -O2 -Wno-sign-compare -Wno-error=unused-function  -Wno-error=format -Wno-error=implicit-function-declaration  -Wno-misleading-indentation -Wno-error=unused-variable"
+TARGET_CFLAGS = " -fpie -Wall -Werror -O2 -Wno-sign-compare -Wno-misleading-indentation -Wa,--noexecstack"
 TARGET_LDFLAGS = "-pie"
 EXTRA_OEMAKE = ""
 
