@@ -1,0 +1,71 @@
+From dbce065282fea9afc7cca37d88fd440bb7d18f44 Mon Sep 17 00:00:00 2001
+From: Naresh Pirati <npirati@qti.qualcomm.com>
+Date: Mon, 3 Nov 2025 11:21:46 +0530
+Subject: [PATCH] iw: Change frequency to channel conversion
+ for 2G
+
+With the addition of new 2.5M step edge channels in 2.4G,
+new formulae are added to convert the frequency to channel in iw.
+
+Signed-off-by: Naresh Pirati <npirati@qti.qualcomm.com>
+---
+ util.c | 36 +++++++++++++++++++++++++++++++-----
+ 1 file changed, 31 insertions(+), 5 deletions(-)
+
+diff --git a/util.c b/util.c
+index 583395b..1ed254a 100644
+--- a/util.c
++++ b/util.c
+@@ -199,18 +199,44 @@ int ieee80211_channel_to_frequency(int chan, enum nl80211_band band)
+ 	return 0; /* not supported */
+ }
+ 
++#define IS_2GHZ_STEP(freq) (((freq) - 2407) % 5)
++int freq2chan2ghz(int freq)
++{
++      int start_chan = 0;
++      int start_freq = 2407;
++      /* see 802.11-2007 17.3.8.3.2 and Annex J */
++      /* Channel 14 is always special */
++      if (freq == 2484)
++              return 14;
++      if ((freq < 2412 || freq > 2492))
++              return (190 + (((freq - 2399)*2)/5));
++      else if (IS_2GHZ_STEP(freq)) {
++              /* For all channels which are not spaced by multiples of
++               * 5MHz when starting from 2407.
++               */
++              start_chan = 200;
++              start_freq = 2399;
++      } else if (freq >= 2477) {
++              /* If channel is spaced with 5MHz gap from 2407,
++               * they are standard IEEE channels (1 - 13) till 2472.
++               * Frequencies after 2472 will have channel numbers starting
++               * from 221.
++               */
++              start_chan = 221;
++              start_freq = 2477;
++      }
++      return start_chan + (freq - start_freq) / 5;
++}
++
+ int ieee80211_frequency_to_channel(int freq)
+ {
+ 	if (freq < 1000)
+ 		return 0;
+-	/* see 802.11-2007 17.3.8.3.2 and Annex J */
+-	if (freq == 2484)
+-		return 14;
++       if (freq <= 2499)
++               return freq2chan2ghz(freq);
+ 	/* see 802.11ax D6.1 27.3.23.2 and Annex E */
+ 	else if (freq == 5935)
+ 		return 2;
+-	else if (freq < 2484)
+-		return (freq - 2407) / 5;
+ 	else if (freq >= 4910 && freq <= 4980)
+ 		return (freq - 4000) / 5;
+ 	else if (freq < 5950)
+-- 
+2.34.1
+
