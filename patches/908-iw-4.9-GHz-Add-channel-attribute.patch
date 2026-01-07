@@ -1,0 +1,159 @@
+From 7a30c91c130c8aeb72352ef6b6fac73d32cc596b Mon Sep 17 00:00:00 2001
+From: Lokitha Thangavel <lthangav@qti.qualcomm.com>
+Date: Mon, 15 Dec 2025 15:03:25 +0530
+Subject: [PATCH] iw: 4.9-GHz Add channel attribute
+
+iw currently derives the channel number from the frequency
+using ieee80211_frequency_to_channel(). For the 4.9 GHz band
+this calculation depends on ChannelMapping table.
+Currently, the channel mapping table only includes US channels.
+As a result, frequencies valid under JP but overlapping with
+US are incorrectly mapped to US channel numbers, leading
+to wrong channel number display in iw dev.
+
+Extend nl80211_attrs with a new attribute "NL80211_ATTR_CHANNEL"
+and parse it for "NL80211_CMD_GET_INTERFACE".
+
+Print the channel number from the value sent by kernel.
+
+Signed-off-by: Lokitha Thangavel <lthangav@qti.qualcomm.com>
+---
+ event.c     |  2 +-
+ info.c      |  6 +++---
+ interface.c |  2 +-
+ iw.h        |  2 +-
+ nl80211.h   |  3 +++
+ phy.c       |  2 +-
+ util.c      | 15 ++++++++++++---
+ 7 files changed, 22 insertions(+), 10 deletions(-)
+
+diff --git a/event.c b/event.c
+index 7c274c9..13ce18f 100644
+--- a/event.c
++++ b/event.c
+@@ -1080,7 +1080,7 @@ static int print_event(struct nl_msg *msg, void *arg)
+ 		printf("phy%d %d MHz [%d]:\n",
+ 		       wiphy_idx,
+ 		       chan_before_beacon.center_freq,
+-		       ieee80211_frequency_to_channel(chan_before_beacon.center_freq));
++		       ieee80211_frequency_to_channel(chan_before_beacon.center_freq, tb));
+ 
+ 		if (chan_before_beacon.no_ir && !chan_after_beacon.no_ir) {
+ 			if (chan_before_beacon.no_ibss && !chan_after_beacon.no_ibss)
+diff --git a/info.c b/info.c
+index ad2aeab..8346a3a 100644
+--- a/info.c
++++ b/info.c
+@@ -417,7 +417,7 @@ static int print_phy_handler(struct nl_msg *msg, void *arg)
+ 					if (tb_freq[NL80211_FREQUENCY_ATTR_CHANNEL])
+ 						channel = nla_get_u16(tb_freq[NL80211_FREQUENCY_ATTR_CHANNEL]);
+ 					else
+-						channel = ieee80211_frequency_to_channel(freq);
++						channel = ieee80211_frequency_to_channel(freq, tb_msg);
+ 					if (tb_freq[NL80211_FREQUENCY_ATTR_OFFSET]) {
+ 						uint32_t offset = nla_get_u32(
+ 							tb_freq[NL80211_FREQUENCY_ATTR_OFFSET]);
+@@ -426,8 +426,8 @@ static int print_phy_handler(struct nl_msg *msg, void *arg)
+ 						printf("\t\t\t* %d MHz [%d]", freq, channel);
+ 					}
+ 
+-					if (ieee80211_frequency_to_channel(freq))
+-						printf(" [%d]", ieee80211_frequency_to_channel(freq));
++					if (ieee80211_frequency_to_channel(freq, tb_msg))
++						printf(" [%d]", ieee80211_frequency_to_channel(freq, tb_msg));
+ 
+ 					if (tb_freq[NL80211_FREQUENCY_ATTR_MAX_TX_POWER] &&
+ 					    !tb_freq[NL80211_FREQUENCY_ATTR_DISABLED])
+diff --git a/interface.c b/interface.c
+index 83ea649..ac5fdb2 100644
+--- a/interface.c
++++ b/interface.c
+@@ -526,7 +526,7 @@ static void print_channel_txpower(struct nlattr *tb_msg[], const char *space)
+ 	if (tb_msg[NL80211_ATTR_WIPHY_FREQ]) {
+ 		uint32_t freq = nla_get_u32(tb_msg[NL80211_ATTR_WIPHY_FREQ]);
+ 		printf("\t\t%schannel %d (%d MHz)", space,
+-			ieee80211_frequency_to_channel(freq), freq);
++			ieee80211_frequency_to_channel(freq, tb_msg), freq);
+ 		if (tb_msg[NL80211_ATTR_CHANNEL_WIDTH]) {
+ 			printf(", width: %s",
+ 				channel_width_name(nla_get_u32(tb_msg[NL80211_ATTR_CHANNEL_WIDTH])));
+diff --git a/iw.h b/iw.h
+index 154a7a6..8916588 100644
+--- a/iw.h
++++ b/iw.h
+@@ -386,7 +386,7 @@ void print_iftype_list(const char *name, const char *pfx, struct nlattr *attr);
+ void print_iftype_line(struct nlattr *attr);
+ const char *command_name(enum nl80211_commands cmd);
+ int ieee80211_channel_to_frequency(int chan, enum nl80211_band band);
+-int ieee80211_frequency_to_channel(int freq);
++int ieee80211_frequency_to_channel(int freq, struct nlattr *tb_msg[]);
+ 
+ void print_ssid_escaped(const uint8_t len, const uint8_t *data);
+ 
+diff --git a/nl80211.h b/nl80211.h
+index c5e7a3f..8a6fe77 100644
+--- a/nl80211.h
++++ b/nl80211.h
+@@ -2875,6 +2875,8 @@ enum nl80211_commands {
+  * @NL80211_ATTR_DEL_MULTI_CHAN: Delete channel from the radio, this is used
+  *  for monitor interface (u32).
+  *
++ * @NL80211_ATTR_CHANNEL: (u8) Channel number.
++ *
+  * @NUM_NL80211_ATTR: total number of nl80211_attrs available
+  * @NL80211_ATTR_MAX: highest attribute number currently defined
+  * @__NL80211_ATTR_AFTER_LAST: internal use
+@@ -3447,6 +3449,7 @@ enum nl80211_attrs {
+ 	NL80211_ATTR_ADD_MULTI_CHAN,
+ 	NL80211_ATTR_DEL_MULTI_CHAN,
+ 	NL80211_ATTR_RADIO_IFACE = 350,
++	NL80211_ATTR_CHANNEL = 353,
+ 
+ 	/* add attributes here, update the policy in nl80211.c */
+ 
+diff --git a/phy.c b/phy.c
+index 207e3a4..abf391a 100644
+--- a/phy.c
++++ b/phy.c
+@@ -95,7 +95,7 @@ static int print_channels_handler(struct nl_msg *msg, void *arg)
+ 					if (!tb_freq[NL80211_FREQUENCY_ATTR_FREQ])
+ 						continue;
+ 					freq = nla_get_u32(tb_freq[NL80211_FREQUENCY_ATTR_FREQ]);
+-					printf("\t* %d MHz [%d] ", freq, ieee80211_frequency_to_channel(freq));
++					printf("\t* %d MHz [%d] ", freq, ieee80211_frequency_to_channel(freq, tb_msg));
+ 
+ 					if (tb_freq[NL80211_FREQUENCY_ATTR_DISABLED]) {
+ 						printf("(disabled)\n");
+diff --git a/util.c b/util.c
+index 583395b..66df764 100644
+--- a/util.c
++++ b/util.c
+@@ -199,7 +199,16 @@ int ieee80211_channel_to_frequency(int chan, enum nl80211_band band)
+ 	return 0; /* not supported */
+ }
+ 
+-int ieee80211_frequency_to_channel(int freq)
++static uint8_t ieee80211_4_dot_9_get_chan(struct nlattr *tb_msg[])
++{
++	uint8_t channel = 0;
++	if (tb_msg[NL80211_ATTR_CHANNEL])
++		channel = nla_get_u8(tb_msg[NL80211_ATTR_CHANNEL]);
++
++	return channel;
++}
++
++int ieee80211_frequency_to_channel(int freq, struct nlattr *tb_msg[])
+ {
+ 	if (freq < 1000)
+ 		return 0;
+@@ -211,8 +220,8 @@ int ieee80211_frequency_to_channel(int freq)
+ 		return 2;
+ 	else if (freq < 2484)
+ 		return (freq - 2407) / 5;
+-	else if (freq >= 4910 && freq <= 4980)
+-		return (freq - 4000) / 5;
++	else if (freq >= 4910 && freq <= 5090)
++		return ieee80211_4_dot_9_get_chan(tb_msg);
+ 	else if (freq < 5950)
+ 		return (freq - 5000) / 5;
+ 	else if (freq <= 45000) /* DMG band lower limit */
