@@ -4,15 +4,13 @@ LICENSE = "ISC"
 SECTION = "console/network"
 LIC_FILES_CHKSUM = "file://COPYING;md5=878618a5c4af25e9b93ef0be1a93f774"
 
-PKG_NAME = "iw"
 PKG_VERSION = "6.9"
 
-
 FILESEXTRAPATHS:append := "${THISDIR}/patches:"
-SRC_URI = "https://www.kernel.org/pub/software/network/iw/${PKG_NAME}-${PKG_VERSION}.tar.xz"
+SRC_URI = "https://www.kernel.org/pub/software/network/iw/iw-${PKG_VERSION}.tar.xz"
 
 SRC_URI[md5sum] = "457c99badf2913bb61a8407ae60e4819"
-S = "${WORKDIR}/${PKG_NAME}-${PKG_VERSION}"
+S = "${WORKDIR}/iw-${PKG_VERSION}"
 inherit pkgconfig
 
 DEPENDS += "libnl"
@@ -35,17 +33,17 @@ do_compile() {
 }
 
 do_configure() {
-	echo "const char iw_version[] = \"${PKG_VERSION}\";" > ${WORKDIR}/${PKG_NAME}-${PKG_VERSION}/version.c
-	rm -f ${WORKDIR}/${PKG_NAME}-${PKG_VERSION}/version.sh
-	touch ${WORKDIR}/${PKG_NAME}-${PKG_VERSION}/version.sh
-	chmod +x ${WORKDIR}/${PKG_NAME}-${PKG_VERSION}/version.sh
+	echo "const char iw_version[] = \"${PKG_VERSION}\";" > ${WORKDIR}/iw-${PKG_VERSION}/version.c
+	rm -f ${WORKDIR}/iw-${PKG_VERSION}/version.sh
+	touch ${WORKDIR}/iw-${PKG_VERSION}/version.sh
+	chmod +x ${WORKDIR}/iw-${PKG_VERSION}/version.sh
 
 }
-FILES_${PN} += "/usr/sbin/*"
+FILES:${PN} += "/usr/sbin/*"
 
 do_install() {
 	echo "after compile"
 	install -m 0755 -d ${D}/usr/sbin
 
-	cp ${S}/iw ${D}/usr/sbin/
+	cp ${S}/iw_w ${D}/usr/sbin/
 }
